@@ -93,6 +93,16 @@ mvn -f Spring-Config-Server/SB-ConfigServer-Application/pom.xml \
   spring-boot:run
 ```
 
+For a local IDE run configuration, add this VM option to load the common and
+local configuration:
+
+```text
+-Dspring.config.location=classpath:properties/common/,classpath:properties/local/
+```
+
+Once the backend is running, its standard health URL is
+`http://localhost:8080/actuator/health`.
+
 The context test needs a configured, reachable database. If it reports that it
 cannot determine a suitable driver, check that the additional configuration
 location is supplied. Override the datasource credentials, JWT secret, and
@@ -137,9 +147,28 @@ export CONFIG_SCOPE=your-scope
 export CONFIG_KEY=your-scope-access-key
 ```
 
-Alternatively, supply the corresponding Spring properties early in client
-startup. Store the access key in a secret manager rather than committing it to
-the client repository.
+The equivalent Spring configuration in `application.properties` is:
+
+```properties
+config.url=http://localhost:8080/api/driver/properties
+config.scope=your-scope
+config.key=your-scope-access-key
+```
+
+Or in `application.yml`:
+
+```yaml
+config:
+  url: http://localhost:8080/api/driver/properties
+  scope: your-scope
+  key: your-scope-access-key
+```
+
+The server's driver base path is `/api/driver`; the connector needs the full
+`/api/driver/properties` URL. Supply these settings early in client startup;
+environment variables are available to the early environment post-processor.
+Store the access key in a secret manager rather than committing it to the
+client repository.
 
 At startup, the connector sends a POST to `config.url` with the
 `X-Scope-Name` and `X-Scope-Access-Key` headers and adds returned properties

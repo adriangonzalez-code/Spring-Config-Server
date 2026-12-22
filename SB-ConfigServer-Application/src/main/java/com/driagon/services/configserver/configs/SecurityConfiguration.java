@@ -91,6 +91,8 @@ public class SecurityConfiguration {
 
                         .requestMatchers(HttpMethod.POST, "/api/roles/**").permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/actuator/**").permitAll()
+
                         .anyRequest().denyAll()
                 ).build();
     }
