@@ -1,523 +1,149 @@
 # Config Server
 
-[![Build Status](https://travis-ci.org/config-server/config-server.svg?branch=main)](https://travis-ci.org/config-server/config-server)
-[![Coverage Status](https://coveralls.io/repos/github/config-server/config-server/badge.svg?branch=main)](https://coveralls.io/github/config-server/config-server?branch=main)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Java Version](https://img.shields.io/badge/Java-21-blue)](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html)
+Config Server centralizes configuration for Spring applications. Inspired by the
+centralized configuration approach offered by Spring Cloud, this project provides
+its own backend, client connector, and Angular management interface.
 
-## Table of Contents
+Properties are grouped into **scopes**, such as an application or environment,
+and stored in PostgreSQL. Creating a scope generates an access key. A client
+uses the scope name and key to retrieve its properties from the backend.
 
-1. [Description](#description)
-2. [How It Works](#how-it-works)
-3. [Main Features](#main-features)
-4. [Architecture](#architecture)
-5. [Technical Specifications](#technical-specifications)
-6. [Configuration and Deployment](#configuration-and-deployment)
-7. [Security](#security)
-8. [API REST](#api-rest)
-9. [Monitoring and Logs](#monitoring-and-logs)
-10. [Git Flow](#git-flow)
-11. [Installation](#installation)
-12. [Development](#development)
-13. [Testing](#testing)
-14. [Troubleshooting](#troubleshooting)
-15. [Contributing](#contributing)
-16. [License](#license)
+The repositories contain:
 
-## Description
+- **parents**: the Java parent POM and the common Spring Boot, third-party, and
+  testing dependency POMs.
+- **common-libs**: the error handling, health check, and logging starters.
+- **Spring-Config-Server**: this Spring Boot backend, the Spring connector, and
+  the Angular UI.
 
-Config Server is a robust and centralized solution for application configuration management, designed to provide
-efficient and secure handling of properties and secrets in an enterprise environment. It enables configuration
-management through an intuitive user interface and provides secure access through APIs.
+## Prerequisites
 
-## How It Works
+- JDK 21 and Maven. Check the JDK Maven actually uses with `mvn -version`.
+  Newer JDKs may be incompatible with the configured Lombok version.
+- Docker, for the local PostgreSQL example.
+- Node.js and npm compatible with Angular 16, for the UI.
+- Git access to the repositories below.
 
-1. **User Authentication & Scope Creation**
-  - Users log into the Config Server application
+## Clone and install
 
-- Create a new scope which generates an access key
-- The access key, URL, and scope are configured in the client API's bootstrap.properties
-- Users can add, modify, and delete properties within the created scope
-- All activities within the scope are logged for audit purposes
+Clone all three repositories into the same directory. The Java parent POM
+references the common libraries using relative paths, so keep this layout:
 
-2. **Client API Integration**
-
-- Client applications include the Config Server driver as a dependency
-- During startup, the client reads connection details from bootstrap.properties
-- The driver connects to Config Server backend using these credentials
-- Client maintains local cache for improved performance
-- Implements automatic retry and circuit breaker patterns for reliability
-
-3. **Configuration Retrieval**
-
-- Config Server authenticates the client request
-- Returns all properties associated with the specified scope
-- Client API stores retrieved properties in its environment object
-- Sensitive properties are automatically decrypted before delivery
-- Supports property refresh without application restart
-- Maintains detailed change history for all property modifications
-
-4. **High Availability & Performance**
-
-- Multiple Config Server instances can run in cluster mode
-- Automatic failover between instances
-- Load balancing for high-traffic scenarios
-- Client-side caching with configurable TTL
-- Supports property versioning and rollback capabilities
-
-## Main Features
-
-- ✨ Centralized configuration management
-- 🔐 Secure secrets handling with encryption
-- 🔄 Dynamic properties update
-- 📊 Complete audit system
-- 🎯 Scope management for different environments/applications
-- 📝 Detailed change history for properties
-- 🕒 Property versioning and rollback capabilities
-- 🚀 REST API for service integration
-- 👥 Authentication and authorization system
-- 📱 Modern and responsive user interface
-
-## Architecture
-
-### Main Components
-
-├── Frontend (Angular)  
-├── Backend (Spring Boot)  
-├── Database (PostgreSQL)  
-└── Client Driver (Java Library)  
-
-## Technical Specifications
-
-### Backend
-
-- **Framework**: Spring Boot 3.x
-- **Java Version**: 21
-
-### Frontend
-- **Framework**: Angular 17+
-- **Main Dependencies**:
-    - @angular/material
-    - @angular/flex-layout
-    - ngx-toastr
-    - jwt-decode
-
-### Database
-
-- **Engine**: PostgreSQL 15+
-
-## Configuration to Run Locally
-
-### Prerequisites
-
-- JDK 21
-- Node.js 18+
-- PostgreSQL 15+
-- Maven 3.8+
-
-### Dependencies
-
-It is necessary to install the following dependencies before running the Config Server application following the order below:
-
-1. **Java Parent**
-   - The Config Server backend is built on top of a parent project that provides common configurations and dependencies.
-   - This parent project is available in the repository `parents` and must be cloned and installed before building the Config Server. 
-   - Clone the Parent repository and install it:
-   ```
-   git clone https://github.com/adriangonzalez-code/parents.git
-   ```
-   - Ejecute `mvn clean install` prompt into each folder to install them in your local Maven repository.
-
-2. **Common Libs**
-   - The Config Server backend uses common libraries for shared functionality.
-   - These libraries are available in the repository `common-libs` and must be cloned and installed before building the Config Server.
-   - Clone the Parent repository and install it:
-   ```
-   git clone https://github.com/adriangonzalez-code/common-libs.git
-   ```
-   - Ejecute `mvn clean install` prompt into each folder to install them in your local Maven repository.
-
-### JVM Variables
-
-You must set the following JVM variables when running the Config Server application within JVM arguments or JVM Variables in your IDE:
-
-```properties
--Dspring.config.location=classpath:properties/common/,classpath:properties/local/
+```text
+workspace/
+  parents/
+  common-libs/
+  Spring-Config-Server/
 ```
-
-### DB Setup
-
-Run the following docker command to start a PostgreSQL database instance:
 
 ```bash
-  docker run -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=admin123 -e POSTGRES_DB=configserver -p 5432:5432 -d postgres:latest
+mkdir -p workspace
+cd workspace
+git clone git@github.com:adriangonzalez-code/parents.git
+git clone git@github.com:adriangonzalez-code/common-libs.git
+git clone https://github.com/adriangonzalez-code/Spring-Config-Server.git
 ```
 
-## Configuration and Deployment
-
-### Client Configuration
-
-```yaml
-config-server:
-  url: http://localhost:8080
-  scope: my-application
-  access-key: your-access-key
-```
-
-## Security
-
-### Authentication
-
-- JWT (JSON Web Tokens) for user authentication
-  - Token expiration: 24 hours
-  - Refresh token support
-  - Blacklisting of revoked tokens
-- Access tokens for client APIs authentication via scope and key
-  - HMAC-SHA256 signature
-  - Automatic key rotation every 30 days
-  - Rate limiting: 1000 requests per minute
-- Security headers:
-  - HSTS enabled
-  - XSS protection
-  - CSRF tokens
-  - Content Security Policy
-
-### Authorization
-
-- Predefined roles:
-    - ADMIN: Full access
-    - EDITOR: Can modify properties
-    - VIEWER: Read-only
-
-### Encryption
-
-- Secrets encrypted at rest using Jasypt
-- TLS for communications
-
-## API REST
-
-### Main Endpoints
-
-* POST   /api/v1/auth/login
-* POST   /api/v1/auth/client-login
-* GET    /api/v1/scopes
-* POST   /api/v1/scopes
-* GET    /api/v1/scopes/{scopeId}/properties
-* POST   /api/v1/scopes/{scopeId}/properties
-* PUT    /api/v1/properties/{propertyId}
-* DELETE /api/v1/properties/{propertyId}
-* GET    /api/v1/audit-logs
-* GET    /api/v1/properties/{propertyId}/changes
-* GET    /api/v1/properties/{propertyId}/changes/{changeId}/rollback
-
-## Monitoring and Logs
-
-### Available Metrics
-
-#### Application Metrics
-
-- Request count and latency percentiles
-- Error rate and types
-- Active sessions count
-- Cache hit/miss ratio
-- Database connection pool status
-
-#### Business Metrics
-
-- Configuration changes per hour
-- Most accessed properties
-- Failed authentication attempts
-- API usage by client
-- Property encryption usage
-
-#### System Metrics
-
-- JVM memory usage
-- Garbage collection statistics
-- Thread pool status
-- CPU usage
-- Disk I/O
-
-- API response times
-- Resource usage
-- Access statistics
-- Audit logs
-- Property change history
-- Configuration change frequency
-
-### Monitoring Systems Integration
-
-- Exposed actuator endpoints
-- Prometheus compatibility
-- Predefined Grafana dashboards
-
-## Git Flow
-
-Este proyecto utiliza **Git Flow** como estrategia de branching. Git Flow proporciona un flujo de trabajo robusto para el desarrollo colaborativo y el manejo de releases.
-
-### 📌 Estructura de Branches
-
-#### Branches Principales
-
-- **`master`**: 
-  - Branch de producción
-  - Contiene el código estable listo para deployar a producción
-  - Solo se hace merge aquí desde `release/` branches después de completar el proceso de release
-
-- **`develop`**: 
-  - Branch principal de desarrollo
-  - Integra los cambios estables desde `develop_next_release`
-
-- **`develop_next_release`**:
-  - Branch con cambios estables y listos para deployar a producción
-  - Se integra a `develop` una vez que los cambios están validados
-  - Base para crear `release/` branches
-
-#### Branches de Soporte
-
-- **`feature/`**: 
-  - Branches para desarrollo de nuevas características
-  - Se crean desde `develop_next_release`
-  - Se mergean de vuelta a `develop_next_release` una vez completadas
-  - Nomenclatura: `feature/nombre-descriptivo`
-
-- **`release/`**:
-  - Branches para preparar nuevas releases
-  - Se crean desde `develop`
-  - Permiten últimos ajustes antes del release
-  - Se mergean a `master` y `develop`
-  - Nomenclatura: `release/v1.2.3`
-
-### 🚀 Flujo de Trabajo
-
-#### 1. Desarrollo de Nueva Característica
+From `workspace`, install the parent and its common library modules first:
 
 ```bash
-# Crear y cambiar a nuevo feature branch
-git flow feature start nueva-caracteristica
-
-# Desarrollar la característica...
-git add .
-git commit -m "feat: implementar nueva característica"
-
-# Finalizar feature (merge a develop)
-git flow feature finish nueva-caracteristica
+mvn -f parents/JavaParent/pom.xml install
 ```
 
-#### 2. Preparar Release
+Then install the remaining dependency POMs and the connector:
 
 ```bash
-# Crear release branch desde develop_next_release
-git flow release start v1.2.0
-
-# Realizar últimos ajustes para el release...
-git add .
-git commit -m "chore: preparar release v1.2.0"
-
-# Finalizar release (merge a master y develop)
-git flow release finish v1.2.0
+mvn -f parents/SpringBootCommonDependencies/pom.xml install
+mvn -f parents/ThirdPartyDependencies/pom.xml install
+mvn -f parents/SpringBootTestingDependencies/pom.xml install
+mvn -f Spring-Config-Server/SB-ConfigServer-Connector/pom.xml install
 ```
 
-#### 3. Hotfix Crítico
+These commands install artifacts in the local Maven repository. The parent
+manages the starter versions through `starter.version`; it must match the
+version inherited by the common libraries.
+
+## Start PostgreSQL
+
+For local development, start PostgreSQL with:
 
 ```bash
-# Crear hotfix branch desde master
-git flow hotfix start fix-critico
-
-# Implementar el fix...
-git add .
-git commit -m "fix: resolver problema crítico en producción"
-
-# Finalizar hotfix (merge a master y develop)
-git flow hotfix finish fix-critico
+docker run -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=admin123 -e POSTGRES_DB=configserver -p 5432:5432 -d postgres:latest
 ```
 
-### 📋 Comandos Principales
+The password is only an example for local development. Use a named volume if
+the database must persist independently of the container, and use appropriate
+credentials and a pinned image version outside local development.
 
-#### Inicialización
+## Build and run the backend
+
+The database settings are in
+`src/main/resources/properties/common/application.properties`. Spring Boot
+does not automatically load this nested directory, so include it explicitly.
+The supplied settings connect to the local database above and use port `8080`.
+
+From `workspace`:
 
 ```bash
-# Inicializar Git Flow (ya realizado en este proyecto)
-git flow init
+mvn -f Spring-Config-Server/SB-ConfigServer-Application/pom.xml \
+  -Dspring.config.additional-location=classpath:/properties/common/ package
+
+mvn -f Spring-Config-Server/SB-ConfigServer-Application/pom.xml \
+  -Dspring-boot.run.arguments="--spring.config.additional-location=classpath:/properties/common/" \
+  spring-boot:run
 ```
 
-#### Features
+The context test needs a configured, reachable database. If it reports that it
+cannot determine a suitable driver, check that the additional configuration
+location is supplied. Override the datasource credentials, JWT secret, and
+Jasypt password for your environment; the checked-in values are not suitable
+for production.
+
+## Start the UI
+
+From `workspace`:
 
 ```bash
-# Listar features
-git flow feature list
-
-# Crear nueva feature
-git flow feature start <nombre-feature>
-
-# Publicar feature en remoto
-git flow feature publish <nombre-feature>
-
-# Obtener feature del remoto
-git flow feature pull origin <nombre-feature>
-
-# Finalizar feature
-git flow feature finish <nombre-feature>
+cd Spring-Config-Server/NG-ConfigServer-UI
+npm install
+npm start
 ```
 
-#### Releases
+Open `http://localhost:4200`. The UI currently targets the backend at
+`http://localhost:8080`. Sign in with a provisioned application user, create
+a scope, and manage its properties. Property changes and access-key retrieval
+require the appropriate role. Keep access keys private.
+
+## Connect a Spring application
+
+Install the connector as described above, then add it to the client project's
+POM:
+
+```xml
+<dependency>
+    <groupId>com.driagon.services</groupId>
+    <artifactId>config-server-connector</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+</dependency>
+```
+
+The connector reads `config.url`, `config.scope`, and `config.key` during
+environment initialization. Configure them as environment variables before
+starting the client:
 
 ```bash
-# Crear nuevo release
-git flow release start <version>
-
-# Publicar release
-git flow release publish <version>
-
-# Finalizar release
-git flow release finish <version>
+export CONFIG_URL=http://localhost:8080/api/driver/properties
+export CONFIG_SCOPE=your-scope
+export CONFIG_KEY=your-scope-access-key
 ```
 
-#### Hotfixes
+Alternatively, supply the corresponding Spring properties early in client
+startup. Store the access key in a secret manager rather than committing it to
+the client repository.
 
-```bash
-# Crear hotfix
-git flow hotfix start <nombre-hotfix>
-
-# Finalizar hotfix
-git flow hotfix finish <nombre-hotfix>
-```
-
-### 🔄 Integración Continua
-
-#### Branch Policies
-
-- **`master`**: Requiere pull request y al menos 2 revisiones
-- **`develop`**: Requiere pull request y al menos 1 revisión
-- **`develop_next_release`**: Requiere pull request y testing automático
-
-#### Automated Testing
-
-- Todos los `feature/` branches ejecutan tests unitarios
-- `develop_next_release` ejecuta tests de integración
-- `release/` branches ejecutan suite completa de tests
-- `master` despliega automáticamente a producción tras tests exitosos
-
-### 📝 Convenciones de Commits
-
-Utilizamos [Conventional Commits](https://www.conventionalcommits.org/) para mantener un historial limpio:
-
-```bash
-feat: nueva característica
-fix: corrección de bug
-docs: cambios en documentación
-style: cambios de formato
-refactor: refactorización de código
-test: agregar o modificar tests
-chore: tareas de mantenimiento
-```
-
-### 🎯 Mejores Prácticas
-
-1. **Mantén features pequeños**: Features grandes son difíciles de revisar y mergear
-2. **Usa nombres descriptivos**: `feature/user-authentication` mejor que `feature/auth`
-3. **Actualiza regularmente**: Haz rebase o merge de `develop` en tus features frecuentemente
-4. **Tests antes de merge**: Asegúrate que todos los tests pasen antes de finalizar branches
-5. **Documenta cambios**: Actualiza documentación relevante en cada feature
-6. **Code review**: Todas las features deben pasar por code review antes del merge
-
-### 🆘 Comandos de Emergencia
-
-```bash
-# Cancelar feature en progreso
-git flow feature delete <nombre-feature>
-
-# Revertir último commit en develop
-git revert HEAD
-
-# Crear hotfix urgente saltando proceso normal
-git checkout master
-git checkout -b hotfix/emergency-fix
-# ... hacer cambios ...
-git checkout master
-git merge hotfix/emergency-fix
-git checkout develop
-git merge hotfix/emergency-fix
-```
-
-## Installation
-
-### Development Environment Setup
-
-1. Install required tools:
-  - Java JDK 21
-  - Node.js 18+
-  - Maven 3.8+
-  - PostgreSQL 15+
-  - IDE (recommended: IntelliJ IDEA or VS Code)
-
-2. Clone the repository
-3. Install dependencies:
-   ```bash
-   mvn clean install
-   npm install
-   ```
-4. Configure database connection in `application.properties`:
-   ```properties
-   spring.datasource.url=jdbc:postgresql://localhost:5432/configserver
-   spring.datasource.username=your_username
-   spring.datasource.password=your_password
-   ```
-5. Start the application:
-   ```bash
-   mvn spring-boot:run
-   ng serve
-   ```
-
-## Development
-
-### Version Control
-
-- We use semantic versioning (MAJOR.MINOR.PATCH)
-- Branch naming convention: feature/, bugfix/, release/
-- Commit messages follow conventional commits specification
-
-### Testing Strategy
-
-- Unit tests with JUnit 5
-- Integration tests with TestContainers
-- E2E tests with Cypress
-- Coverage minimum: 80%
-
-### Deployment Environments
-
-- Development: dev.config-server.com
-- Staging: stage.config-server.com
-- Production: config-server.com
-
-## Troubleshooting
-
-### Common Issues
-
-1. Database Connection
-  - Verify PostgreSQL is running
-  - Check connection credentials
-  - Ensure database exists
-
-2. Build Failures
-  - Clear Maven cache: `mvn clean`
-  - Update Node modules: `npm clean-install`
-
-3. Runtime Errors
-  - Check application logs
-  - Verify environment variables
-  - Ensure required ports are available
-
-## Contributing
-
-Contributions are welcome. Please follow these steps.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
+At startup, the connector sends a POST to `config.url` with the
+`X-Scope-Name` and `X-Scope-Access-Key` headers and adds returned properties
+to the Spring environment. The URL must be reachable from the client (for
+example, `localhost` inside a container refers to that container). If the
+settings are missing or the request fails, the connector logs the problem and
+the client continues without the remote properties.

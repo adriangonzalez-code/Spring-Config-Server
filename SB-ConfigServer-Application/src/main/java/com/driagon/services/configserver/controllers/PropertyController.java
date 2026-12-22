@@ -4,6 +4,7 @@ import com.driagon.services.configserver.dto.requests.SetPropertyRequest;
 import com.driagon.services.configserver.dto.responses.SetPropertyResponse;
 import com.driagon.services.configserver.services.IPropertyService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +36,6 @@ public class PropertyController {
     @PutMapping("/{scopeId}/scope")
     public ResponseEntity<Set<SetPropertyResponse>> setProperties(@PathVariable String scopeId, @RequestBody Set<SetPropertyRequest> request) {
         Set<SetPropertyResponse> responses = propertyService.setProperties(Long.valueOf(scopeId), request);
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.status(HttpStatus.CREATED.value()).body(responses);
     }
 }

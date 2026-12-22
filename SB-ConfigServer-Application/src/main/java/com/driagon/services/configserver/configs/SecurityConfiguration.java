@@ -89,6 +89,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/driver/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/driver/**").hasRole("ADMIN")
 
+                        .requestMatchers(HttpMethod.POST, "/api/roles/**").permitAll()
+
                         .anyRequest().denyAll()
                 ).build();
     }
